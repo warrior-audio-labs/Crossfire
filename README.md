@@ -1,10 +1,6 @@
 # Crossfire
 
-<!-- OWNER DESCRIPTION TEXT GOES HERE: the module owner will type/paste the
-     description of what this module is. The agent replaces this comment block
-     with that verbatim text. Everything below is written by the agent. -->
-
-_Placeholder — module description to be supplied by the owner._
+This is Crossfire, a DJ style mixer plugin for VCV Rack. You connect sound sources to the crossfaders, and use the crossfaders to flick between the two sound sources you have connected to them. The mixer also has a FX and a master section. It is 100% compatible with the Rack Access accessibility solution and should be fully compatible and usable to those blind users using screen readers. I became inspired to make this after making sample jockey. I was inspired to make this DJ mixer, after becoming inspired by the ways that DJs. interact with their musical ideas. This mixer also has an expander, which adds more channels. To use the expander, just make sure that it is the next module in line to crossfire in your rack. Both Crossfire and its expander were vibe coded with AI, Opencode specifically. I am not a software developer and I do not claim to be. If you are a user, then feel free to enjoy this plugin and report any bugs or errors that you find. And if you are a developer and feel that you can make a meaningful improvement or contribution to this plugin, then please feel free to submit your contributions for review.
 
 An accessible DJ-style crossfader mixer for VCV Rack 2, built with RackAccess
 compatibility first, plus its Crossfire Expander (channels 9–16, placed
