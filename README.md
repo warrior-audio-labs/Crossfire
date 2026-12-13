@@ -8,7 +8,7 @@ _Placeholder — module description to be supplied by the owner._
 
 An accessible DJ-style crossfader mixer for VCV Rack 2, built with RackAccess
 compatibility first, plus its Crossfire Expander (channels 9–16, placed
-immediately right ofpending the main module). Every channel is a two-input mono
+immediately right of the main module). Every channel is a two-input mono
 crossfader — plug one chain into input A and another into input B, then
 crossfade between them. Centre is silence: exactly one source is audible at a
 time, fading in from silence at centre to full volume at its extreme. This is a
