@@ -1993,6 +1993,10 @@ struct Crossfire : Module {
 	}
 };
 
+// Out-of-class definition required for odr-use of the constexpr array
+// (Windows/MinGW linker); initializer lives in the class declaration.
+constexpr float Crossfire::SYNCED_BEATS[13];
+
 struct CrossfireWidget : ModuleWidget {
 	CrossfireWidget(Crossfire* module) {
 		setModule(module);
