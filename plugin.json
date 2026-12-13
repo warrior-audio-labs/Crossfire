@@ -1,0 +1,35 @@
+{
+  "slug": "Crossfire",
+  "name": "Crossfire",
+  "version": "1.0.0",
+  "license": "GPL-3.0-or-later",
+  "brand": "Warrior Audio Labs",
+  "author": "Warrior Audio Labs",
+  "authorEmail": "",
+  "authorUrl": "https://github.com/warrior-audio-labs",
+  "pluginUrl": "https://github.com/warrior-audio-labs/Crossfire",
+  "manualUrl": "https://github.com/warrior-audio-labs/Crossfire",
+  "sourceUrl": "https://github.com/warrior-audio-labs/Crossfire",
+  "donateUrl": "",
+  "changelogUrl": "",
+  "modules": [
+    {
+      "slug": "Crossfire",
+      "name": "Crossfire",
+      "description": "Accessible 8-channel DJ crossfader mixer with four stereo returns, two master effects slots, direct outputs, polyphonic recording output, and Audio/CV Signal Mode for RackAccess.",
+      "tags": [
+        "Utility",
+        "Mixer"
+      ]
+    },
+    {
+      "slug": "CrossfireExpander",
+      "name": "Crossfire Expander",
+      "description": "Accessible 8-channel DJ crossfader expander (channels 9-16) for Crossfire, placed immediately right of Crossfire, designed for RackAccess.",
+      "tags": [
+        "Utility",
+        "Mixer"
+      ]
+    }
+  ]
+}
