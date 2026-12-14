@@ -447,3 +447,12 @@ On load: clamp all values, refresh selected-channel detail parameters and Delay 
 - Ping-pong delay
 - Stutter/reverse gates, switches, or trigger modes
 - CV for reverse length, slot DJ filter, delay time, delay feedback filter, master crossfader, master level, compressor, warmth, or protection
+
+## Amendment — Channel Groups (2026-12-14, design only, not queued)
+
+See `Crossfire_Channel_Groups_Amendment.md`: 4 groups (Level dB /
+Mute / Solo, 12 appended params), main-menu assignment covering
+channels 1–16, post-fader semantics with combined channel+group
+solo-in-place, expander message extension, panel widened with a
+groups column. Written and ready for the build queue by owner
+instruction, but **not queued and not authorised for build yet**.

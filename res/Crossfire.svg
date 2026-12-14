@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1845" height="380" viewBox="0 0 1845 380">
+<svg xmlns="http://www.w3.org/2000/svg" width="2025" height="380" viewBox="0 0 2025 380">
   <rect width="1845" height="380" fill="#1b2026"/>
-  <rect x="2" y="2" width="1841" height="376" fill="none" stroke="#5a6a76" stroke-width="1"/>
+  <rect x="2" y="2" width="2021" height="376" fill="none" stroke="#5a6a76" stroke-width="1"/>
   <text x="922" y="12" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#f0f4f8" text-anchor="middle">Crossfire — Warrior Audio Labs</text>
 
   <text x="75" y="68" font-family="Arial, sans-serif" font-size="7" fill="#b9c8d4" text-anchor="middle">1</text>
@@ -33,4 +33,20 @@
   <text x="680" y="44" font-family="Arial, sans-serif" font-size="6" fill="#b9c8d4" text-anchor="middle">Mstr L</text>
   <text x="740" y="44" font-family="Arial, sans-serif" font-size="6" fill="#b9c8d4" text-anchor="middle">Mstr R</text>
   <text x="800" y="44" font-family="Arial, sans-serif" font-size="6" fill="#b9c8d4" text-anchor="middle">Poly rec</text>
+  <text x="1940" y="60" font-family="Arial, sans-serif" font-size="9" fill="#dfe9f0" text-anchor="middle" font-weight="bold">Group 1</text>
+  <text x="1895" y="80" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Level</text>
+  <text x="1945" y="80" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Mute</text>
+  <text x="1980" y="80" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Solo</text>
+  <text x="1940" y="140" font-family="Arial, sans-serif" font-size="9" fill="#dfe9f0" text-anchor="middle" font-weight="bold">Group 2</text>
+  <text x="1895" y="160" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Level</text>
+  <text x="1945" y="160" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Mute</text>
+  <text x="1980" y="160" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Solo</text>
+  <text x="1940" y="220" font-family="Arial, sans-serif" font-size="9" fill="#dfe9f0" text-anchor="middle" font-weight="bold">Group 3</text>
+  <text x="1895" y="240" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Level</text>
+  <text x="1945" y="240" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Mute</text>
+  <text x="1980" y="240" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Solo</text>
+  <text x="1940" y="300" font-family="Arial, sans-serif" font-size="9" fill="#dfe9f0" text-anchor="middle" font-weight="bold">Group 4</text>
+  <text x="1895" y="320" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Level</text>
+  <text x="1945" y="320" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Mute</text>
+  <text x="1980" y="320" font-family="Arial, sans-serif" font-size="7" fill="#dfe9f0" text-anchor="middle">Solo</text>
 </svg>

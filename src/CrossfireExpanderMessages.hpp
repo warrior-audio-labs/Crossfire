@@ -20,4 +20,8 @@ struct CrossfireMainToExpMsg {
 	int curve = 0;
 	int panLaw = 0;
 	int signalMode = 0;
+	// Channel-groups amendment: resolved per-expander-channel values.
+	float groupGain[8] = {1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f};
+	bool groupMuted[8] = {};
+	bool groupSolo[8] = {};
 };

@@ -431,11 +431,11 @@ struct CrossfireExpander : Module {
 		if (ph != lastSelPhase) { storedPhaseInvert[sel] = ph != 0; lastSelPhase = ph; }
 	}
 
-	float channelGainTarget(int c, bool anySolo) {
+	float channelGainTarget(int c, bool anySolo, float grpGain = 1.f, bool grpMuted = false, bool grpSolo = false) {
 		bool muted = paramVal(chParamId(c, CH_MUTE)) > 0.5f;
 		bool soloed = paramVal(chParamId(c, CH_SOLO)) > 0.5f;
-		bool active = !muted && (!anySolo || soloed);
-		return active ? cfexpDbToLinear(paramVal(chParamId(c, CH_GAIN))) : 0.f;
+		bool active = !muted && !grpMuted && (!anySolo || soloed || grpSolo);
+		return active ? cfexpDbToLinear(paramVal(chParamId(c, CH_GAIN))) * grpGain : 0.f;
 	}
 
 	void initSmoothedToTargets() {
@@ -460,6 +460,9 @@ struct CrossfireExpander : Module {
 		Module* mainMod = leftExpander.module;
 		bool linked = mainMod && mainMod->model == modelCrossfire;
 		bool anySoloMain = false;
+		float grpGainC[CHANNELS] = {1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f};
+		bool grpMutedC[CHANNELS] = {};
+		bool grpSoloC[CHANNELS] = {};
 		if (linked) {
 			auto* inMsg = (CrossfireMainToExpMsg*) leftExpander.consumerMessage;
 			if (inMsg) {
@@ -467,6 +470,12 @@ struct CrossfireExpander : Module {
 				curve = cfexpClampi(inMsg->curve, 0, 2);
 				panLaw = cfexpClampi(inMsg->panLaw, 0, 2);
 				signalMode = cfexpClampi(inMsg->signalMode, 0, 1);
+				for (int ec = 0; ec < CHANNELS; ec++) {
+					float gv = inMsg->groupGain[ec];
+					grpGainC[ec] = std::isfinite(gv) ? gv : 1.f;
+					grpMutedC[ec] = inMsg->groupMuted[ec];
+					grpSoloC[ec] = inMsg->groupSolo[ec];
+				}
 			}
 		}
 
@@ -491,7 +500,7 @@ struct CrossfireExpander : Module {
 			float cg = curveGain(d);
 			float mono = xfadeSmooth[c] < 0.5f ? aIn * cg : (xfadeSmooth[c] > 0.5f ? bIn * cg : 0.f);
 
-			float gTarget = channelGainTarget(c, anySolo);
+			float gTarget = channelGainTarget(c, anySolo, grpGainC[c], grpMutedC[c], grpSoloC[c]);
 			gainSmooth[c] += (gTarget - gainSmooth[c]) * smooth;
 			mono *= gainSmooth[c];
 			if (storedPhaseInvert[c])

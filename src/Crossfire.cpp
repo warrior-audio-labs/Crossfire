@@ -263,7 +263,24 @@ struct Crossfire : Module {
 	static constexpr int FX_PARAMS_BASE = RETURN_PARAMS_BASE + RETURNS * RET_PARAM_COUNT;
 	static constexpr int SELECTED_PARAMS_BASE = FX_PARAMS_BASE + SLOTS * FX_PARAM_COUNT;
 	static constexpr int MASTER_PARAMS_BASE = SELECTED_PARAMS_BASE + SEL_PARAM_COUNT;
-	static constexpr int PARAMS_LEN = MASTER_PARAMS_BASE + MP_PARAM_COUNT;
+	static constexpr int PARAMS_LEN_OLD = MASTER_PARAMS_BASE + MP_PARAM_COUNT;
+	// Channel groups amendment (2026-12-14): appended after all existing
+	// params (patch-compatible). 4 groups x (Level dB, Mute, Solo).
+	static constexpr int GROUP_COUNT = 4;
+	static constexpr int GROUP1_LEVEL_PARAM = PARAMS_LEN_OLD;
+	static constexpr int GROUP1_MUTE_PARAM = GROUP1_LEVEL_PARAM + 1;
+	static constexpr int GROUP1_SOLO_PARAM = GROUP1_MUTE_PARAM + 1;
+	static constexpr int GROUP2_LEVEL_PARAM = GROUP1_SOLO_PARAM + 1;
+	static constexpr int GROUP2_MUTE_PARAM = GROUP2_LEVEL_PARAM + 1;
+	static constexpr int GROUP2_SOLO_PARAM = GROUP2_MUTE_PARAM + 1;
+	static constexpr int GROUP3_LEVEL_PARAM = GROUP2_SOLO_PARAM + 1;
+	static constexpr int GROUP3_MUTE_PARAM = GROUP3_LEVEL_PARAM + 1;
+	static constexpr int GROUP3_SOLO_PARAM = GROUP3_MUTE_PARAM + 1;
+	static constexpr int GROUP4_LEVEL_PARAM = GROUP3_SOLO_PARAM + 1;
+	static constexpr int GROUP4_MUTE_PARAM = GROUP4_LEVEL_PARAM + 1;
+	static constexpr int GROUP4_SOLO_PARAM = GROUP4_MUTE_PARAM + 1;
+	static constexpr int PARAMS_LEN = GROUP4_SOLO_PARAM + 1;
+	int groupAssign[16] = {}; // 0 = unassigned, 1..4 = group (channels 1-16 incl. expander)
 
 	static constexpr int SEL_CHANNEL_PARAM = SELECTED_PARAMS_BASE + SEL_CHANNEL_IDX;
 	static constexpr int SEL_FILTER_TYPE_PARAM = SELECTED_PARAMS_BASE + SEL_FILTER_TYPE_IDX;
@@ -758,6 +775,11 @@ struct Crossfire : Module {
 		configParam<GainDbParamQuantity>(MASTER_LEVEL_PARAM, -90.f, 90.f, 0.f, "Master Level");
 		configSwitch(MASTER_MUTE_PARAM, 0.f, 1.f, 0.f, "Master Mute", {"Off", "On"});
 		configSwitch(MASTER_PROTECTION_PARAM, 0.f, 1.f, 1.f, "Master Output Protection", {"Off", "On"});
+		for (int g = 1; g <= GROUP_COUNT; g++) {
+			configParam<GainDbParamQuantity>(groupLevelParamId(g), -90.f, 90.f, 0.f, string::f("Group %d Level", g));
+			configSwitch(groupMuteParamId(g), 0.f, 1.f, 0.f, string::f("Group %d Mute", g), {"Off", "On"});
+			configSwitch(groupSoloParamId(g), 0.f, 1.f, 0.f, string::f("Group %d Solo", g), {"Off", "On"});
+		}
 		configParam<DJQuantity>(MASTER_DJ_FILTER_PARAM, -1.f, 1.f, 0.f, "Master DJ Filter");
 		configSwitch(MASTER_DJ_CV_MODE_PARAM, 0.f, 2.f, 0.f, "Master DJ Filter CV Mode", {"Off", "Attenuator", "Attenuverter"});
 		configParam(MASTER_DJ_CV_AMOUNT_PARAM, 0.f, 1.f, 1.f, "Master DJ Filter CV Amount", "%", 0.f, 100.f);
@@ -1252,15 +1274,47 @@ struct Crossfire : Module {
 		outR = inR * (1.f - m) + wetR * m;
 	}
 
+	static int groupLevelParamId(int g) { return GROUP1_LEVEL_PARAM + (g - 1) * 3; }
+	static int groupMuteParamId(int g) { return GROUP1_LEVEL_PARAM + (g - 1) * 3 + 1; }
+	static int groupSoloParamId(int g) { return GROUP1_LEVEL_PARAM + (g - 1) * 3 + 2; }
+	float groupLevelGain(int g) {
+		if (g < 1 || g > GROUP_COUNT)
+			return 1.f;
+		float db = sanitizef(params[groupLevelParamId(g)].getValue());
+		return (db <= -90.f) ? 0.f : std::pow(10.f, db / 20.f);
+	}
+	bool groupIsMuted(int g) {
+		return g >= 1 && g <= GROUP_COUNT && params[groupMuteParamId(g)].getValue() > 0.5f;
+	}
+	bool groupIsSolo(int g) {
+		return g >= 1 && g <= GROUP_COUNT && params[groupSoloParamId(g)].getValue() > 0.5f;
+	}
+	int groupMemberCount(int g) {
+		int n = 0;
+		for (int c = 0; c < 16; c++)
+			if (groupAssign[c] == g)
+				n++;
+		return n;
+	}
+	bool anyGroupSoloActive() {
+		for (int g = 1; g <= GROUP_COUNT; g++)
+			if (groupIsSolo(g) && groupMemberCount(g) > 0)
+				return true;
+		return false;
+	}
+
 	float channelGainTarget(int c, bool anySolo) {
 		bool muted = paramVal(chParamId(c, CH_MUTE)) > 0.5f;
 		bool soloed = paramVal(chParamId(c, CH_SOLO)) > 0.5f;
-		bool active = !muted && (!anySolo || soloed);
-		return active ? dbToLinear(paramVal(chParamId(c, CH_GAIN))) : 0.f;
+		int grp = groupAssign[c];
+		bool grpMuted = grp > 0 && groupIsMuted(grp);
+		bool grpSolo = grp > 0 && groupIsSolo(grp);
+		bool active = !muted && !grpMuted && (!anySolo || soloed || grpSolo);
+		return active ? dbToLinear(paramVal(chParamId(c, CH_GAIN))) * (grp > 0 ? groupLevelGain(grp) : 1.f) : 0.f;
 	}
 
 	void initSmoothedToTargets() {
-		bool anySolo = false;
+		bool anySolo = anyGroupSoloActive();
 		for (int c = 0; c < CHANNELS; c++)
 			if (paramVal(chParamId(c, CH_SOLO)) > 0.5f)
 				anySolo = true;
@@ -1314,6 +1368,8 @@ struct Crossfire : Module {
 			if (paramVal(chParamId(c, CH_SOLO)) > 0.5f)
 				anySolo = true;
 		bool ownAnySolo = anySolo;
+		bool groupAnySolo = anyGroupSoloActive();
+		anySolo = anySolo || groupAnySolo;
 
 		// Linked expander (channels 9-16), if present on the right.
 		Module* expModule = rightExpander.module;
@@ -1482,10 +1538,16 @@ struct Crossfire : Module {
 		if (expanderLinked) {
 			auto* outMsg = (CrossfireMainToExpMsg*) expModule->getLeftExpander().producerMessage;
 			if (outMsg) {
-				outMsg->anySolo = ownAnySolo;
+				outMsg->anySolo = ownAnySolo || groupAnySolo;
 				outMsg->curve = curve;
 				outMsg->panLaw = panLaw;
 				outMsg->signalMode = signalMode;
+				for (int ec = 0; ec < CHANNELS; ec++) {
+					int g = groupAssign[CHANNELS + ec];
+					outMsg->groupGain[ec] = (g > 0) ? groupLevelGain(g) : 1.f;
+					outMsg->groupMuted[ec] = (g > 0) && groupIsMuted(g);
+					outMsg->groupSolo[ec] = (g > 0) && groupIsSolo(g);
+				}
 				expModule->getLeftExpander().requestMessageFlip();
 			}
 		}
@@ -1593,6 +1655,8 @@ struct Crossfire : Module {
 			storedPhaseInvert[c] = false;
 			channelNames[c].clear();
 		}
+		for (int c = 0; c < 16; c++)
+			groupAssign[c] = 0;
 		refreshChannelPortNames();
 		for (int s = 0; s < SLOTS; s++) {
 			delayMode[s] = 0;
@@ -1644,6 +1708,10 @@ struct Crossfire : Module {
 		for (int c = 0; c < CHANNELS; c++)
 			json_array_append_new(cnamesJ, json_string(channelNames[c].c_str()));
 		json_object_set_new(rootJ, "channelNames", cnamesJ);
+		json_t* cgroupsJ = json_array();
+		for (int c = 0; c < 16; c++)
+			json_array_append_new(cgroupsJ, json_integer(groupAssign[c]));
+		json_object_set_new(rootJ, "channelGroups", cgroupsJ);
 		json_t* dm = json_array();
 		json_t* rt = json_array();
 		json_t* fm = json_array();
@@ -1726,6 +1794,16 @@ struct Crossfire : Module {
 				if (v && json_is_string(v))
 					channelNames[c] = sanitizeChannelName(json_string_value(v));
 			}
+		}
+		json_t* cgJ = json_object_get(rootJ, "channelGroups");
+		if (cgJ && json_is_array(cgJ)) {
+			for (int c = 0; c < 16; c++) {
+				json_t* v = json_array_get(cgJ, c);
+				groupAssign[c] = (v && json_is_number(v)) ? clampi((int) std::round(json_number_value(v)), 0, GROUP_COUNT) : 0;
+			}
+		} else if (!keepCurrent) {
+			for (int c = 0; c < 16; c++)
+				groupAssign[c] = 0;
 		}
 		auto getIntArr = [&](const char* key, int* arr, int count, int lo, int hi) {
 			json_t* a = json_object_get(rootJ, key);
@@ -1985,6 +2063,14 @@ struct Crossfire : Module {
 			std::lock_guard<std::recursive_mutex> lock(dataMutex);
 			applyParamsObject(json_object_get(rootJ, "params"), 0, PARAMS_LEN);
 			applyDataObject(json_object_get(rootJ, "data"), true);
+			{
+				json_t* dataJ = json_object_get(rootJ, "data");
+				json_t* cgJ = dataJ ? json_object_get(dataJ, "channelGroups") : nullptr;
+				if (!cgJ || !json_is_array(cgJ)) {
+					for (int c = 0; c < 16; c++)
+						groupAssign[c] = 0;
+				}
+			}
 			afterDataLoad(false);
 			ok = true;
 		}
@@ -2109,6 +2195,14 @@ struct CrossfireWidget : ModuleWidget {
 			knob(Crossfire::fxParamId(s, Crossfire::FX_BITCRUSHER_CV_AMOUNT));
 			snap(Crossfire::fxParamId(s, Crossfire::FX_REVERSE_LENGTH));
 			knob(Crossfire::fxParamId(s, Crossfire::FX_DJ_FILTER));
+		}
+
+		// Channel groups column (amendment 2026-12-14): appended widgets, tab order last.
+		for (int g = 1; g <= Crossfire::GROUP_COUNT; g++) {
+			float y = 94.f + (float) (g - 1) * 80.f;
+			addParam(createParamCentered<RoundBlackKnob>(Vec(1895.f, y), module, Crossfire::groupLevelParamId(g)));
+			addParam(createParamCentered<CKSS>(Vec(1945.f, y), module, Crossfire::groupMuteParamId(g)));
+			addParam(createParamCentered<CKSS>(Vec(1980.f, y), module, Crossfire::groupSoloParamId(g)));
 		}
 
 		// Master/utility controls moved to the top band above (Chunk 5 redesign).
@@ -2306,6 +2400,26 @@ struct CrossfireWidget : ModuleWidget {
 		checklist("Signal Mode", [=]() { return m->signalMode; }, [=](int v) { m->setSignalMode(v); }, {"Audio", "CV"});
 		checklist("Polyphonic recording out", [=]() { return m->recordingMode; }, [=](int v) { std::lock_guard<std::recursive_mutex> l(m->dataMutex); m->recordingMode = v; }, {"Off", "Master only", "Stems only", "Returns only", "Master, stems, and returns", "Master, stems, returns, and effects"});
 		checklist("Master crossfader mode", [=]() { return m->masterXfaderMode; }, [=](int v) { std::lock_guard<std::recursive_mutex> l(m->dataMutex); m->masterXfaderMode = v; }, {"Dry/Wet", "A/B"});
+		menu->addChild(createSubmenuItem("Channel groups", "", [=](Menu* sub) {
+			for (int g = 1; g <= Crossfire::GROUP_COUNT; g++) {
+				int count = m->groupMemberCount(g);
+				sub->addChild(createSubmenuItem(
+					string::f("Group %d (%d channel%s)", g, count, count == 1 ? "" : "s"), "",
+					[=](Menu* sub2) {
+						for (int ch = 0; ch < 16; ch++) {
+							bool assigned = m->groupAssign[ch] == g;
+							sub2->addChild(createMenuItem(
+								string::f("Channel %d", ch + 1), assigned ? "\u2713" : "",
+								[=]() {
+									withHistory(m, [=]() {
+										std::lock_guard<std::recursive_mutex> l(m->dataMutex);
+										m->groupAssign[ch] = assigned ? 0 : g;
+									});
+								}));
+						}
+					}));
+			}
+		}));
 		for (int s = 0; s < Crossfire::SLOTS; s++) {
 			char label[32];
 			std::snprintf(label, sizeof(label), "FX %d Delay Mode", s + 1);

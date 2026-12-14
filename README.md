@@ -86,6 +86,19 @@ Input; Master Left/Right outputs; Polyphonic Recording Output. The Expander
 mirrors channels 9–16 with its own A/B inputs, controls, and direct outputs,
 feeding the main module as a linked expander placed immediately to its right.
 
+## Channel groups (new in 2.1.0)
+
+Four channel groups (Group 1–4) in the panel column at the right
+end: **Group N Level** (dB), **Group N Mute**, and **Group N Solo**
+per group. Assign channels 1–16 (main plus expander) to groups
+from the main module’s context menu (“Channel groups”), one group
+per channel; unassigned channels are unaffected. Group level
+multiplies the post-fader channel gain, group mute silences its
+members on top of channel mute, and group solo joins channel solo
+in the combined solo-in-place logic across both modules — the
+same workflow as FD16’s groups. Assignments persist in patches
+and mixer-config files and clear on module reset.
+
 ## Building from source
 
 Requirements: [VCV Rack](https://vcvrack.com/) 2.x and the

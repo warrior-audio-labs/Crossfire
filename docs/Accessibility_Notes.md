@@ -141,3 +141,12 @@ File dialogs for presets and config export/import are standard Rack dialogs and 
 - Context-menu-only essential performance functions
 - Normalized 0 to 1 readouts where a real unit (dB, %, Hz, Q, beats, ms) exists
 - Shrinking controls or hiding controls to fit a narrower panel
+
+## Amendment — Channel Groups (2026-12-14)
+
+Group Level/Mute/Solo controls sit in an appended right-hand panel
+column tabbing after all existing controls, with specific names
+("Group 1 Level", "Group 2 Mute"…); assignment is context-menu
+only (setup action, FD16 precedent), while live group level/mute/
+solo performance stays on panel switches/knobs. See
+`Crossfire_Channel_Groups_Amendment.md` (design only, not queued).

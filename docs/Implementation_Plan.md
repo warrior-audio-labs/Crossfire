@@ -263,3 +263,4 @@ Changing a delay mode writes the current Delay Time position into the old mode's
 - [ ] RackAccess tabs through controls in the locked FD16-style sequence with contiguous groups
 - [ ] VoiceOver reads real-unit values for every parameter (dB, %, Hz, Q, beats, ms/s, Center/percent pan)
 - [ ] MIDI-Map can map all parameters and ConFlyp can target all parameters by name
+- [ ] Channel Groups amendment (when authorised): 12 appended group params, post-fader group gain/mute + combined solo-in-place, expander message group fields, `channelGroups[16]` JSON + mixer-config round-trip, panel widening + audit, pre-group patch loads at unity — see `Crossfire_Channel_Groups_Amendment.md` (design ready, NOT queued yet by owner instruction)
