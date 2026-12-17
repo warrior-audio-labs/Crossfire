@@ -1,5 +1,6 @@
 #include "plugin.hpp"
 #include "CrossfireExpanderMessages.hpp"
+#include "MantraBridge.hpp"
 #include <algorithm>
 #include <cmath>
 #include <mutex>
@@ -221,6 +222,9 @@ struct CrossfireExpander : Module {
 	int renamePendingChannel = -1;
 	std::string renamePendingText;
 	rack::WeakPtr<ui::TextField> renameFieldPtr;
+
+	mantra::MantraBridge bridge;
+	bool bridgeCapsWritten = false;
 	float storedFilterQPos[CHANNELS] = {};
 	bool storedPhaseInvert[CHANNELS] = {};
 
@@ -283,9 +287,12 @@ struct CrossfireExpander : Module {
 		}
 		initSmoothedToTargets();
 		refreshChannelPortNames();
+		initBridge();
 	}
 
 	~CrossfireExpander() {
+		bridge.removeNames();
+		bridge.removeCaps();
 		delete (CrossfireMainToExpMsg*) leftExpander.producerMessage;
 		delete (CrossfireMainToExpMsg*) leftExpander.consumerMessage;
 	}
@@ -343,6 +350,35 @@ struct CrossfireExpander : Module {
 				info->name = defaultChannelOutputName(c) + suffix;
 		}
 	}
+	void initBridge() {
+		bridge.init(this, "Crossfire", "CrossfireExpander", "Crossfire Expander");
+		bridge.renameKinds = {"channel"};
+		bridge.invokeActions = {};
+		bridge.onRename = [this](const std::string& kind, int index, const std::string& name, int /*contextIndex*/) -> std::string {
+			if (kind != "channel")
+				throw std::runtime_error("Unknown rename target.");
+			int c = index - (FIRST_CHANNEL + 1);
+			if (c < 0 || c >= CHANNELS)
+				throw std::runtime_error("Channel out of range.");
+			std::string n = sanitizeChannelName(name);
+			if (n == channelNames[c])
+				return n.empty() ? string::f("Channel %d name already cleared.", index) : string::f("Channel %d is already called %s.", index, n.c_str());
+			commitChannelRename(c, n);
+			bridge.setTarget("channel", index, channelNames[c]);
+			return n.empty() ? string::f("Cleared channel %d name.", index) : string::f("Renamed channel %d to %s.", index, n.c_str());
+		};
+		bridge.onInvoke = [](const std::string& /*action*/) -> std::string {
+			throw std::runtime_error("No actions are available for this module.");
+		};
+		syncBridgeNames();
+	}
+
+	void syncBridgeNames() {
+		for (int c = 0; c < CHANNELS; c++)
+			bridge.setTarget("channel", spokenChannel(c), channelNames[c]);
+		bridge.writeNames();
+	}
+
 	void commitChannelRename(int c, const std::string& raw) {
 		if (c < 0 || c >= CHANNELS)
 			return;
@@ -353,6 +389,8 @@ struct CrossfireExpander : Module {
 		json_t* oldJ = toJson();
 		channelNames[c] = n;
 		refreshChannelPortNames();
+		bridge.setTarget("channel", spokenChannel(c), channelNames[c]);
+		bridge.writeNames();
 		history::ModuleChange* h = new history::ModuleChange;
 		h->name = "rename channel";
 		h->moduleId = id;
@@ -618,6 +656,7 @@ struct CrossfireExpander : Module {
 			channelNames[c].clear();
 		}
 		refreshChannelPortNames();
+		syncBridgeNames();
 		lastSelected = -1;
 		syncSelectedChannel();
 		initSmoothedToTargets();
@@ -691,6 +730,7 @@ struct CrossfireExpander : Module {
 			chFilter[c].reset();
 		initSmoothedToTargets();
 		refreshChannelPortNames();
+		syncBridgeNames();
 	}
 };
 
@@ -755,6 +795,12 @@ struct CrossfireExpanderWidget : ModuleWidget {
 				m->renameFieldPtr.set(NULL);
 				m->commitChannelRename(c, txt);
 			}
+			if (!m->bridgeCapsWritten && !m->bridge.moduleId().empty()) {
+				m->bridge.writeCaps();
+				m->syncBridgeNames();
+				m->bridgeCapsWritten = true;
+			}
+			m->bridge.step(system::getTime());
 		}
 	}
 

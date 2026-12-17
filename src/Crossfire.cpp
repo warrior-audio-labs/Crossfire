@@ -1,6 +1,7 @@
 #include "plugin.hpp"
 #include "FxRackPort.hpp"
 #include "CrossfireExpanderMessages.hpp"
+#include "MantraBridge.hpp"
 #include <osdialog.h>
 #include <algorithm>
 #include <cmath>
@@ -423,6 +424,9 @@ struct Crossfire : Module {
 	int renamePendingChannel = -1;
 	std::string renamePendingText;
 	rack::WeakPtr<ui::TextField> renameFieldPtr;
+
+	mantra::MantraBridge bridge;
+	bool bridgeCapsWritten = false;
 	float storedFilterQPos[CHANNELS] = {};
 	bool storedPhaseInvert[CHANNELS] = {};
 
@@ -818,6 +822,7 @@ struct Crossfire : Module {
 		refreshChannelPortNames();
 		for (int c = 0; c < CHANNELS; c++)
 			configOutput(CH1_DIRECT_OUT + c, string::f("Channel %d Direct Output", c + 1));
+		initBridge();
 		configLight(MASTER_CLIP, "Master Clip Light");
 
 		float qpos = std::log(2.7f / 0.7f) / std::log(10.f / 0.7f);
@@ -924,6 +929,35 @@ struct Crossfire : Module {
 				info->name = defaultChannelOutputName(c) + suffix;
 		}
 	}
+	void initBridge() {
+		bridge.init(this, "Crossfire", "Crossfire", "Crossfire");
+		bridge.renameKinds = {"channel"};
+		bridge.invokeActions = {};
+		bridge.onRename = [this](const std::string& kind, int index, const std::string& name, int /*contextIndex*/) -> std::string {
+			if (kind != "channel")
+				throw std::runtime_error("Unknown rename target.");
+			int c = index - 1;
+			if (c < 0 || c >= CHANNELS)
+				throw std::runtime_error("Channel out of range.");
+			std::string n = sanitizeChannelName(name);
+			if (n == channelNames[c])
+				return n.empty() ? string::f("Channel %d name already cleared.", index) : string::f("Channel %d is already called %s.", index, n.c_str());
+			commitChannelRename(c, n);
+			bridge.setTarget("channel", index, channelNames[c]);
+			return n.empty() ? string::f("Cleared channel %d name.", index) : string::f("Renamed channel %d to %s.", index, n.c_str());
+		};
+		bridge.onInvoke = [](const std::string& /*action*/) -> std::string {
+			throw std::runtime_error("No actions are available for this module.");
+		};
+		syncBridgeNames();
+	}
+
+	void syncBridgeNames() {
+		for (int c = 0; c < CHANNELS; c++)
+			bridge.setTarget("channel", c + 1, channelNames[c]);
+		bridge.writeNames();
+	}
+
 	void commitChannelRename(int c, const std::string& raw) {
 		if (c < 0 || c >= CHANNELS)
 			return;
@@ -934,6 +968,8 @@ struct Crossfire : Module {
 		json_t* oldJ = toJson();
 		channelNames[c] = n;
 		refreshChannelPortNames();
+		bridge.setTarget("channel", c + 1, channelNames[c]);
+		bridge.writeNames();
 		history::ModuleChange* h = new history::ModuleChange;
 		h->name = "rename channel";
 		h->moduleId = id;
@@ -1658,6 +1694,7 @@ struct Crossfire : Module {
 		for (int c = 0; c < 16; c++)
 			groupAssign[c] = 0;
 		refreshChannelPortNames();
+		syncBridgeNames();
 		for (int s = 0; s < SLOTS; s++) {
 			delayMode[s] = 0;
 			reverseType[s] = 0;
@@ -1848,6 +1885,7 @@ struct Crossfire : Module {
 		channelClipboard.has = false;
 		effectsClipboard.has = false;
 		refreshChannelPortNames();
+		syncBridgeNames();
 	}
 
 	void dataFromJson(json_t* rootJ) override {
@@ -2212,14 +2250,22 @@ struct CrossfireWidget : ModuleWidget {
 		ModuleWidget::step();
 		if (module) {
 			auto* m = dynamic_cast<Crossfire*>(module);
-			if (m->renamePending && !m->renameFieldPtr.get()) {
-				int c = m->renamePendingChannel;
-				std::string txt = m->renamePendingText;
-				m->renamePending = false;
-				m->renameFieldPtr.set(NULL);
-				m->commitChannelRename(c, txt);
+			if (m) {
+				if (m->renamePending && !m->renameFieldPtr.get()) {
+					int c = m->renamePendingChannel;
+					std::string txt = m->renamePendingText;
+					m->renamePending = false;
+					m->renameFieldPtr.set(NULL);
+					m->commitChannelRename(c, txt);
+				}
+				if (!m->bridgeCapsWritten && !m->bridge.moduleId().empty()) {
+					m->bridge.writeCaps();
+					m->syncBridgeNames();
+					m->bridgeCapsWritten = true;
+				}
+				m->bridge.step(system::getTime());
+				m->processPortPrepares();
 			}
-			m->processPortPrepares();
 		}
 	}
 
